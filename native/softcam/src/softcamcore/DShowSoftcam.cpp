@@ -320,8 +320,9 @@ Softcam::GetStreamCaps(int index, AM_MEDIA_TYPE **out_pmt, BYTE *out_scc)
     scc->StretchTapsY = 0;
     scc->ShrinkTapsX = 0;
     scc->ShrinkTapsY = 0;
-    scc->MinFrameInterval = format->AvgTimePerFrame;
-    scc->MaxFrameInterval = format->AvgTimePerFrame;
+    // Clients round 100 ns intervals differently for rates such as 60 fps.
+    scc->MinFrameInterval = (std::max)(LONGLONG(1), format->AvgTimePerFrame - 1);
+    scc->MaxFrameInterval = format->AvgTimePerFrame + 1;
     scc->MinBitsPerSecond = (LONG)format->dwBitRate;
     scc->MaxBitsPerSecond = (LONG)format->dwBitRate;
     LOG("-> S_OK\n");

@@ -57,5 +57,8 @@ class OutputPipeline {
     this.context.fillRect(0, 0, this.canvas.width, this.canvas.height);
   }
   stream() { return this.canvas.captureStream(this.fps); }
-  pixels() { return this.context.getImageData(0, 0, this.canvas.width, this.canvas.height).data; }
+  pixels() {
+    const data = this.context.getImageData(0, 0, this.canvas.width, this.canvas.height).data;
+    return new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
+  }
 }
