@@ -60,7 +60,7 @@ async function start() {
       guide.loadURL(url);
       guide.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
     }
-    if (url === "https://github.com/zaklex0/kadr-camera/releases") shell.openExternal(url);
+    if (url === "https://github.com/zaklex0/motor-camera/releases") shell.openExternal(url);
     return { action: "deny" };
   });
   window.webContents.on("will-navigate", (event, url) => { if (!url.startsWith(server.url + "/")) event.preventDefault(); });

@@ -49,5 +49,5 @@ nsis:
 publish:
   provider: github
   owner: zaklex0
-  repo: kadr-camera
+  repo: motor-camera
   releaseType: release
