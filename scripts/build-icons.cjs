@@ -8,6 +8,8 @@ app.whenReady().then(async () => {
   const window = new BrowserWindow({ width: 512, height: 512, show: false, transparent: true,
     backgroundColor: "#00000000", webPreferences: { sandbox: true, contextIsolation: true } });
   await window.loadURL("data:text/html;charset=utf-8," + encodeURIComponent('<style>html,body{margin:0;width:512px;height:512px;overflow:hidden;background:transparent}</style>' + svg));
+  // Allow the hidden window to submit its first composited frame.
+  await new Promise(resolve => setTimeout(resolve, 300));
   const rendered = await window.webContents.capturePage();
   const icon = rendered.resize({ width: 512, height: 512, quality: "best" });
   fs.writeFileSync(path.join(root, "build/icon.png"), icon.toPNG());
