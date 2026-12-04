@@ -108,10 +108,6 @@ async function handler(req, res) {
       res.setHeader("Access-Control-Allow-Origin", `http://127.0.0.1:${httpPort}`);
       return res.end(fs.readFileSync(path.join(root, "setup.html")));
     }
-    if (url.pathname === "/old-setup") {
-      res.setHeader("Content-Type", "text/html; charset=utf-8");
-      return res.end(`<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><h1>Кадр</h1><p>Установи сертификат этого ПК, затем включи доверие к Kadr Local Camera.</p><p><a href="/kadr.mobileconfig">Скачать профиль сертификата</a></p><p>Настройки → Основные → VPN и управление устройством → загруженный профиль → Установить.</p><p>Настройки → Основные → Об этом устройстве → Доверие сертификатам → Kadr Local Camera.</p><p>После этого отсканируй QR-код подключения в окне на ПК.</p>`);
-    }
     if (url.pathname === "/kadr.mobileconfig") {
       res.setHeader("Content-Type", "application/x-apple-aspen-config");
       return res.end(profile);
@@ -150,11 +146,16 @@ const peers = new Map();
 const wss = new WebSocketServer({ noServer: true, maxPayload: 128 * 1024 });
 for (const server of [tls, plain]) {
   server.on("upgrade", (req, socket, head) => {
-    const url = new URL(req.url, "http://localhost");
+    let url, originHost;
+    try {
+      url = new URL(req.url, "http://localhost");
+      originHost = new URL(req.headers.origin).host;
+      const requestHost = new URL("http://" + req.headers.host).hostname;
+      if (!["127.0.0.1", "localhost", ...addresses].includes(requestHost)) { socket.destroy(); return; }
+    } catch { socket.destroy(); return; }
     const role = url.searchParams.get("role");
-    const origin = req.headers.origin;
     if (url.pathname !== "/signal" || url.searchParams.get("token") !== token ||
-        !["phone", "desktop"].includes(role) || !origin || new URL(origin).host !== req.headers.host) {
+        !["phone", "desktop"].includes(role) || originHost !== req.headers.host) {
       socket.destroy();
       return;
     }

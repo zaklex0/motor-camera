@@ -1,6 +1,17 @@
 "use strict";
 const $ = id => document.getElementById(id);
 const feed = $("feed");
+try {
+  const saved = JSON.parse(localStorage.getItem("kadr-settings") || "{}");
+  for (const id of ["camera", "resolution", "fps", "fit"]) {
+    if ([...$(id).options].some(option => option.value === saved[id])) $(id).value = saved[id];
+  }
+} catch {}
+function saveSettings() {
+  const saved = {};
+  for (const id of ["camera", "resolution", "fps", "fit"]) saved[id] = $(id).value;
+  localStorage.setItem("kadr-settings", JSON.stringify(saved));
+}
 const output = new OutputPipeline(feed, $("output-canvas"));
 let link, peer, candidates = [], connected = false, focusCaps = {}, previousStats;
 let recorder, chunks = [], outputStream, writeQueue = Promise.resolve(), virtualActive = false, frameBusy = false;
@@ -109,7 +120,7 @@ setInterval(async () => {
       if (s.type !== "inbound-rtp" || s.kind !== "video") continue;
       if (s.frameWidth) {
         $("signal-size").textContent = `${s.frameWidth} × ${s.frameHeight}`;
-        $("monitor-format").textContent = `${s.frameHeight}p / ${Math.round(s.framesPerSecond || 0)} кадр/с`;
+        $("monitor-format").textContent = `Вход ${s.frameHeight}p / ${Math.round(s.framesPerSecond || 0)} кадр/с`;
       }
       const elapsed = previousStats ? (s.timestamp - previousStats.timestamp) / 1000 : 0;
       const frames = previousStats ? s.framesDecoded - previousStats.framesDecoded : 0;
@@ -127,6 +138,7 @@ for (const id of ["camera", "resolution", "fps", "focus-auto", "focus-manual", "
   $("focus-range").hidden = !$("focus-manual").checked;
   if (["resolution", "fps", "fit"].includes(id)) configureOutput();
   if (id !== "fit") sendSettings();
+  saveSettings();
 };
 let focusTimer;
 $("focus-position").oninput = () => {
@@ -150,7 +162,7 @@ $("reset").onclick = () => {
   $("camera").value = "rear"; $("resolution").value = "1080"; $("fps").value = "60";
   $("focus-auto").checked = true; $("focus-position").value = "50"; $("focus-value").value = "50%";
   $("focus-range").hidden = true; $("exposure").value = "0"; $("exposure").oninput();
-  $("fit").value = "contain"; configureOutput(); sendSettings();
+  $("fit").value = "contain"; configureOutput(); sendSettings(); saveSettings();
 };
 function help() { $("pair-dialog").showModal(); }
 $("help").onclick = help; document.querySelector("[data-pair]").onclick = help;

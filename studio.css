@@ -146,6 +146,7 @@ dialog { max-height: calc(100dvh - 40px); overflow-y: auto; width: min(520px, ca
 .sr-only { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
 
 @media (min-width: 901px) {
+  .inspector { max-height: calc(100dvh - 242px); overflow-y: auto; scrollbar-width: thin; padding-right: 3px; }
   .screen:not(:fullscreen) { max-height: max(290px, calc(100dvh - 394px)); }
   .screen:not(:fullscreen) .feed { object-fit: contain; }
 }

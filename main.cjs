@@ -64,6 +64,7 @@ async function start() {
   handle("app:info", () => ({ version: app.getVersion(), packaged: app.isPackaged, networks: getNetworks(),
     subnet: networkInfo(server.host).cidr, host: server.host, nativeAvailable: fs.existsSync(path.join(nativePath(), "x64", "kadr-camera.dll")) }));
   handle("app:network", async address => {
+    if (recording) throw new Error("Сначала останови запись");
     if (!getNetworks().some(item => item.address === address)) throw new Error("Сеть недоступна");
     camera.stop();
     await stopRecording();
@@ -114,7 +115,11 @@ async function start() {
     }
     return { text: "Проверка завершена" };
   });
-  handle("update:install", () => { autoUpdater.quitAndInstall(); });
+  handle("update:install", () => {
+    if (recording) throw new Error("Сначала останови запись");
+    camera.stop();
+    autoUpdater.quitAndInstall();
+  });
   window.on("close", event => {
     if (recording) {
       event.preventDefault();
