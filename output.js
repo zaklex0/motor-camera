@@ -2,7 +2,7 @@ class OutputPipeline {
   constructor(video, canvas) {
     this.video = video;
     this.canvas = canvas;
-    this.context = canvas.getContext("2d", { alpha: false, willReadFrequently: true });
+    this.context = canvas.getContext("2d", { alpha: false, desynchronized: true });
     this.height = 1080;
     this.fps = 60;
     this.fit = "contain";
@@ -23,6 +23,8 @@ class OutputPipeline {
     const { context: ctx, canvas, video } = this;
     ctx.save();
     ctx.fillStyle = "#000"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
     if (video.readyState >= 2 && video.videoWidth) {
       const ratio = this.fit === "cover"
         ? Math.max(canvas.width / video.videoWidth, canvas.height / video.videoHeight)

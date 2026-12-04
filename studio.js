@@ -99,6 +99,13 @@ async function receive(data) {
     else candidates.push(data.candidate);
   } else if (data.type === "status") {
     if (data.error) message(data.error);
+    if (data.warning !== undefined) $("encoding-warning").textContent = data.warning;
+    if (data.encoding) {
+      const e = data.encoding;
+      const bitrate = Number.isFinite(e.bitrate) ? (e.bitrate / 1000000).toFixed(1) + " Мбит/с" : "битрейт измеряется";
+      const reason = { bandwidth: "ограничение сети", cpu: "ограничение кодировщика", other: "ограничение браузера" }[e.limitation];
+      $("encoding-status").textContent = `Передача ${e.codec || "кодек определяется"} · ${bitrate}${reason ? " · " + reason : ""}`;
+    }
     if (data.settings) {
       const s = data.settings;
       $("sample").textContent = `Захват iPhone · ${s.width} × ${s.height} · ${Math.round(s.frameRate || 0)} кадр/с`;
@@ -121,6 +128,11 @@ setInterval(async () => {
       if (s.frameWidth) {
         $("signal-size").textContent = `${s.frameWidth} × ${s.frameHeight}`;
         $("monitor-format").textContent = `Вход ${s.frameHeight}p / ${Math.round(s.framesPerSecond || 0)} кадр/с`;
+        const sourceLong = Math.max(s.frameWidth, s.frameHeight);
+        const sourceShort = Math.min(s.frameWidth, s.frameHeight);
+        $("quality-status").textContent = sourceLong < output.canvas.width || sourceShort < output.canvas.height
+          ? `Вход ${s.frameWidth} × ${s.frameHeight} меньше выхода. Изображение увеличивается.`
+          : `Вход ${s.frameWidth} × ${s.frameHeight}. Разрешения достаточно для выбранного выхода.`;
       }
       const elapsed = previousStats ? (s.timestamp - previousStats.timestamp) / 1000 : 0;
       const frames = previousStats ? s.framesDecoded - previousStats.framesDecoded : 0;
