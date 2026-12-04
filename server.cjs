@@ -51,7 +51,7 @@ if (!fs.existsSync(certFile) || !fs.existsSync(configFile) || fs.readFileSync(co
   } else {
     const keys = forge.pki.rsa.generateKeyPair(2048);
     caKey = keys.privateKey;
-    ca = certificate(keys, "Kadr Local Camera", [
+    ca = certificate(keys, "Motor Local Camera", [
       { name: "basicConstraints", cA: true },
       { name: "keyUsage", keyCertSign: true, cRLSign: true }
     ]);
@@ -59,7 +59,7 @@ if (!fs.existsSync(certFile) || !fs.existsSync(configFile) || fs.readFileSync(co
     fs.writeFileSync(caKeyPath, forge.pki.privateKeyToPem(caKey));
   }
   const keys = forge.pki.rsa.generateKeyPair(2048);
-  const cert = certificate(keys, "Kadr Camera", [
+  const cert = certificate(keys, "Motor Camera", [
     { name: "basicConstraints", cA: false },
     { name: "keyUsage", digitalSignature: true, keyEncipherment: true },
     { name: "extKeyUsage", serverAuth: true },
@@ -81,18 +81,18 @@ const profile = `<?xml version="1.0" encoding="UTF-8"?>
 <key>PayloadVersion</key><integer>1</integer>
 <key>PayloadIdentifier</key><string>local.kadr.certificate</string>
 <key>PayloadUUID</key><string>${crypto.randomUUID()}</string>
-<key>PayloadDisplayName</key><string>Kadr Local Camera</string>
+<key>PayloadDisplayName</key><string>Motor Local Camera</string>
 <key>PayloadContent</key><data>${der.toString("base64")}</data>
 </dict></array>
 <key>PayloadType</key><string>Configuration</string>
 <key>PayloadVersion</key><integer>1</integer>
 <key>PayloadIdentifier</key><string>local.kadr.profile</string>
 <key>PayloadUUID</key><string>${uuid}</string>
-<key>PayloadDisplayName</key><string>Kadr Local Camera</string>
+<key>PayloadDisplayName</key><string>Motor Local Camera</string>
 <key>PayloadDescription</key><string>Trust the HTTPS camera page served by your Windows PC.</string>
 </dict></plist>`;
-const files = new Set(["index.html", "studio.css", "studio.js", "phone.html", "phone.js", "link.js", "output.js", "setup.html", "guide.html"]);
-const types = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript" };
+const files = new Set(["build/icon.png", "index.html", "studio.css", "studio.js", "phone.html", "phone.js", "link.js", "output.js", "setup.html", "guide.html"]);
+const types = { ".png": "image/png", ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript" };
 let qr;
 async function handler(req, res) {
   try {
@@ -209,4 +209,4 @@ return { host, httpPort, httpsPort: port, token, close, url: `http://127.0.0.1:$
 
 }
 module.exports = { startServer };
-if (require.main === module) startServer().then(server => console.log("Kadr: " + server.url)).catch(error => { console.error(error.message); process.exit(1); });
+if (require.main === module) startServer().then(server => console.log("Motor: " + server.url)).catch(error => { console.error(error.message); process.exit(1); });

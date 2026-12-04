@@ -6,6 +6,8 @@ const { createUpdateService } = require("./update-service.cjs");
 const { startServer } = require("./server.cjs");
 const { getNetworks, networkInfo } = require("./network.cjs");
 const { CameraService } = require("./camera-service.cjs");
+// Keep the existing profile and trusted certificates across the Motor rename.
+app.setName("kadr-camera");
 let window, server, camera, recording, updates, preferences = {};
 const recordings = new Set();
 const dataPath = () => app.getPath("userData");
@@ -15,7 +17,7 @@ if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on("second-instance", () => { window?.show(); window?.focus(); });
   app.whenReady().then(start).catch(error => {
-    dialog.showErrorBox("Не удалось запустить «Кадр»", error.message);
+    dialog.showErrorBox("Не удалось запустить «Motor»", error.message);
     app.quit();
   });
 }
@@ -37,7 +39,7 @@ async function openServer() {
       return;
     } catch (error) { if (error.code !== "EADDRINUSE") throw error; }
   }
-  throw new Error("Порты 8787–8806 заняты. Закрой другие экземпляры «Кадра».");
+  throw new Error("Порты 8787–8806 заняты. Закрой другие экземпляры «Motor».");
 }
 async function start() {
   try { preferences = JSON.parse(fs.readFileSync(prefPath(), "utf8")); } catch {}
@@ -46,7 +48,7 @@ async function start() {
   session.defaultSession.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
   window = new BrowserWindow({
     width: 1440, height: 980, minWidth: 1000, minHeight: 740,
-    title: "Кадр", backgroundColor: "#151713", autoHideMenuBar: true,
+    title: "Motor", backgroundColor: "#151713", autoHideMenuBar: true,
     icon: path.join(__dirname, "build", "icon.png"),
     webPreferences: { preload: path.join(__dirname, "preload.cjs"), contextIsolation: true, sandbox: true, nodeIntegration: false,
       backgroundThrottling: false }
@@ -83,7 +85,7 @@ async function start() {
     if (!["webm", "mp4"].includes(extension)) throw new Error("Недопустимый формат записи");
     const result = await dialog.showSaveDialog(window, {
       title: "Сохранить запись",
-      defaultPath: path.join(app.getPath("videos"), "Кадр-" + new Date().toISOString().replaceAll(":", "-") + "." + extension),
+      defaultPath: path.join(app.getPath("videos"), "Motor-" + new Date().toISOString().replaceAll(":", "-") + "." + extension),
       filters: [{ name: "Видео", extensions: [extension] }]
     });
     if (result.canceled) return false;
@@ -104,7 +106,7 @@ async function start() {
     onStatus: data => { if (!window.isDestroyed()) window.webContents.send("update:status", data); },
     notify: version => {
       if (!Notification.isSupported()) return;
-      const notification = new Notification({ title: "Доступно обновление «Кадра»",
+      const notification = new Notification({ title: "Доступно обновление «Motor»",
         body: "Вышла версия " + version + ". Открой приложение, чтобы загрузить обновление.",
         icon: path.join(__dirname, "build", "icon.png") });
       notification.on("click", () => {

@@ -165,7 +165,7 @@ async function receive(message) {
     await offer();
   } else if (message.type === "peer-left") {
     peer?.close();
-    show("ПК отключён. Открой «Кадр» на компьютере.");
+    show("ПК отключён. Открой «Motor» на компьютере.");
   } else if (message.type === "stop") stop();
 }
 function stop() {
@@ -178,7 +178,7 @@ function stop() {
   link.send({ type: "stop" });
   show("Камера остановлена");
 }
-if (!token) show("Отсканируй QR-код из окна «Кадра» на ПК.");
+if (!token) show("Отсканируй QR-код из окна «Motor» на ПК.");
 else {
   link = new CameraLink("phone", token, async message => {
     try { await receive(message); }

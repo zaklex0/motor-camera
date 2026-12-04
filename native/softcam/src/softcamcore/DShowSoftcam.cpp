@@ -164,7 +164,7 @@ CUnknown * Softcam::CreateInstance(
 }
 
 Softcam::Softcam(LPUNKNOWN lpunk, const GUID& clsid, HRESULT *phr) :
-    CSource(NAME("Kadr Camera"), lpunk, clsid),
+    CSource(NAME("Motor Camera"), lpunk, clsid),
     m_frame_buffer(FrameBuffer::open()),
     m_valid(m_frame_buffer ? true : false),
     m_width(m_frame_buffer.width()),
@@ -175,7 +175,7 @@ Softcam::Softcam(LPUNKNOWN lpunk, const GUID& clsid, HRESULT *phr) :
     // Calling the SoftcamStream constructor results in calling the CBaseOutputPin
     // constructor which registers the instance to this Softcam instance by calling
     // CSource::AddPin().
-    (void)new SoftcamStream(phr, this, L"Kadr Camera Stream");
+    (void)new SoftcamStream(phr, this, L"Motor Camera Stream");
 }
 
 
@@ -369,7 +369,7 @@ Softcam::releaseFrameBuffer()
 SoftcamStream::SoftcamStream(HRESULT *phr,
                          Softcam *pParent,
                          LPCWSTR pPinName) :
-    CSourceStream(NAME("Kadr Camera Stream"), phr, pParent, pPinName),
+    CSourceStream(NAME("Motor Camera Stream"), phr, pParent, pPinName),
     m_valid(pParent->valid()),
     m_width(pParent->width()),
     m_height(pParent->height())

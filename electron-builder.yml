@@ -1,5 +1,5 @@
 appId: studio.kadr.camera
-productName: Кадр
+productName: Motor
 asar: true
 directories:
   output: dist
@@ -35,8 +35,9 @@ win:
     - target: nsis
       arch: [x64]
   icon: build/icon.ico
-  artifactName: Kadr-Setup-${version}-${arch}.${ext}
-  signAndEditExecutable: false
+  artifactName: Motor-Setup-${version}-${arch}.${ext}
+  signAndEditExecutable: true
+  signExecutable: false
 nsis:
   oneClick: false
   perMachine: true

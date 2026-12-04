@@ -10,7 +10,7 @@ class CameraService {
     }
     const exe = path.join(this.directory, "x64", "kadr-bridge.exe");
     const dll = path.join(this.directory, "x64", "kadr-camera.dll");
-    if (!fs.existsSync(exe) || !fs.existsSync(dll)) throw new Error("Модуль камеры отсутствует. Установи полную сборку «Кадра».");
+    if (!fs.existsSync(exe) || !fs.existsSync(dll)) throw new Error("Модуль камеры отсутствует. Установи полную сборку «Motor».");
     this.frameSize = width * height * 4;
     const child = spawn(exe, [dll, String(width), String(height), String(fps)], { windowsHide: true });
     this.process = child;

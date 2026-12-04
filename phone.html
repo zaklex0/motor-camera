@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#151713">
-<title>Кадр — iPhone</title>
+<title>Motor — iPhone</title>
 <link rel="stylesheet" href="studio.css">
 <script src="link.js" defer></script><script src="phone.js" defer></script>
 <style>
@@ -16,13 +16,15 @@ select, input { font-size: 16px; }
 button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 button:active { opacity: .75; }
 .note { font-size: 14px; color: var(--muted); line-height: 1.5; }
-</style></head>
+</style><link rel="icon" href="build/icon.png" type="image/png">
+<link rel="apple-touch-icon" href="build/icon.png">
+</head>
 <body>
-<div class="brand"><span>Кадр</span><small>Камера iPhone</small></div>
+<div class="brand"><span>Motor</span><small>Камера iPhone</small></div>
 <video id="preview" autoplay playsinline muted></video>
 <p id="status" role="status">Подключение к ПК…</p>
 <div class="phone-actions"><button class="button accent" id="start" disabled>Включить камеру</button><button class="button" id="stop" disabled>Остановить</button></div>
 <p id="settings"></p>
 <p id="encoding" class="note"></p>
-<p class="note">Оставь эту страницу открытой и экран включённым. Разрешение, частоту кадров и камеру можно выбрать в окне «Кадра» на ПК.</p>
+<p class="note">Оставь эту страницу открытой и экран включённым. Разрешение, частоту кадров и камеру можно выбрать в окне «Motor» на ПК.</p>
 </body></html>

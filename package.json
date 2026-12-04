@@ -1,6 +1,6 @@
 {
   "name": "kadr-camera",
-  "version": "0.2.6",
+  "version": "0.2.7",
   "private": true,
   "scripts": {
     "start": "electron .",
@@ -8,7 +8,8 @@
     "check": "node scripts/check.cjs",
     "native": "powershell -NoProfile -ExecutionPolicy Bypass -File native/build.ps1",
     "dist": "node scripts/verify-native.cjs && electron-builder --win --x64",
-    "test:updates": "node --test scripts/test-updates.cjs"
+    "test:updates": "node --test scripts/test-updates.cjs",
+    "icons": "electron scripts/build-icons.cjs"
   },
   "dependencies": {
     "electron-updater": "^6.8.11",
@@ -20,7 +21,7 @@
     "electron": "^45.6.1",
     "electron-builder": "^26.18.0"
   },
-  "description": "iPhone camera for Windows over local WebRTC",
+  "description": "Motor — iPhone camera for Windows over local WebRTC",
   "main": "main.cjs",
   "author": "zaklex0",
   "license": "MIT",

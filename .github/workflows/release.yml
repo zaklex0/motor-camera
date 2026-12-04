@@ -29,9 +29,9 @@ jobs:
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
       - uses: actions/upload-artifact@v4
         with:
-          name: Kadr-Windows
+          name: Motor-Windows
           path: |
-            dist/Kadr-Setup-*.exe
+            dist/Motor-Setup-*.exe
             dist/*.blockmap
             dist/latest.yml
             native/bin/
@@ -42,7 +42,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $tag = "${{ github.ref_name }}"
-          $files = Get-ChildItem dist -File | Where-Object { $_.Name -match '^Kadr-Setup-.*\.(exe|blockmap)$|^latest.yml$' } | ForEach-Object { $_.FullName }
+          $files = Get-ChildItem dist -File | Where-Object { $_.Name -match '^Motor-Setup-.*\.(exe|blockmap)$|^latest.yml$' } | ForEach-Object { $_.FullName }
           gh release view $tag *> $null
-          if ($LASTEXITCODE -ne 0) { gh release create $tag --title "Кадр $tag" --notes-file CHANGELOG.md }
+          if ($LASTEXITCODE -ne 0) { gh release create $tag --title "Motor $tag" --notes-file CHANGELOG.md }
           gh release upload $tag $files --clobber

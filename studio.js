@@ -24,7 +24,7 @@ let recorder, chunks = [], outputStream, writeQueue = Promise.resolve(), virtual
 let nativeReady = false, recordStarting = false;
 let deliveredFrames = 0;
 setInterval(() => {
-  if (virtualActive) $("virtual-status").textContent = "Kadr Camera · " + deliveredFrames + " кадр/с";
+  if (virtualActive) $("virtual-status").textContent = "Motor Camera · " + deliveredFrames + " кадр/с";
   deliveredFrames = 0;
 }, 1000);
 const captureControls = ["camera", "resolution", "fps", "fit", "reset"];
@@ -208,7 +208,7 @@ $("virtual-camera").onclick = async () => {
     await window.kadr.cameraStart({ width: output.canvas.width, height: output.canvas.height, fps: output.fps });
     virtualActive = true;
     $("virtual-camera").textContent = "Выключить камеру Windows";
-    $("virtual-status").textContent = "В Meet или OBS выбери Kadr Camera.";
+    $("virtual-status").textContent = "В Meet или OBS выбери Motor Camera.";
   } catch (error) {
     $("virtual-status").textContent = error.message;
     lockFormat(recorder?.state === "recording" || recordStarting);

@@ -8,7 +8,7 @@ function createUpdateService({ updater, packaged, onStatus, notify, timers = glo
   updater.autoDownload = false;
   updater.autoInstallOnAppQuit = false;
   updater.on("update-available", info => {
-    publish({ state: "available", version: info.version, text: "Доступна новая версия «Кадра» " + info.version });
+    publish({ state: "available", version: info.version, text: "Доступна новая версия «Motor» " + info.version });
     if (!notified.has(info.version)) {
       notified.add(info.version);
       try { notify(info.version); } catch { /* The in-app banner remains available. */ }

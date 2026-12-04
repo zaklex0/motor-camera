@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Кадр — камера iPhone для Windows</title>
+  <title>Motor — камера iPhone для Windows</title>
+  <link rel="icon" href="build/icon.png" type="image/png">
   <link rel="stylesheet" href="studio.css">
   <script src="link.js" defer></script>
   <script src="output.js" defer></script>
@@ -11,7 +12,7 @@
 </head>
 <body>
   <header class="app-header">
-    <div class="brand"><span class="brand-mark" aria-hidden="true"><span></span></span><span>Кадр</span><small>Тестовая версия</small></div>
+    <div class="brand"><img class="brand-mark" src="build/icon.png" alt=""><span>Motor</span><small>Тестовая версия</small></div>
     <div class="tools-group"><button class="button header-button" id="update">Проверить обновления</button><button class="button header-button" id="help"><span class="symbol" aria-hidden="true">?</span> Подключение и помощь</button></div>
   </header>
 
@@ -89,7 +90,7 @@
       </section>
 
       <section class="panel output-panel">
-        <h2>Kadr Camera</h2>
+        <h2>Motor Camera</h2>
         <p>Выбери эту камеру в Google Meet или OBS.</p>
         <button class="button" id="virtual-camera" disabled>Включить камеру Windows</button>
         <p id="virtual-status" role="status">Подключи iPhone.</p>
@@ -126,7 +127,7 @@
         <p>Отсканируй QR-код камерой iPhone и открой страницу в Safari.</p>
         <img id="setup-qr" width="200" height="200" alt="QR-код установки сертификата">
         <p><a id="setup-url">Страница установки сертификата</a></p>
-        <p>На телефоне установи профиль и включи доверие к Kadr Local Camera. Затем перейди к этапу «Включить камеру».</p>
+        <p>На телефоне установи профиль и включи доверие к Motor Local Camera (или Kadr Local Camera для прежнего подключения). Затем перейди к этапу «Включить камеру».</p>
       </div>
       <div id="camera-step" hidden>
         <img id="pair-qr" width="200" height="200" alt="QR-код подключения iPhone">
