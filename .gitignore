@@ -1,0 +1,16 @@
+node_modules/
+.local/
+*.log
+dist/
+native/bin/
+native/softcam/dist/
+native/softcam/src/**/x64/
+native/softcam/src/**/Win32/
+native/softcam/src/**/Release/
+native/softcam/src/**/Debug/
+*.obj
+*.pdb
+*.ilk
+*.tlog/
+*.VC.db
+*.user

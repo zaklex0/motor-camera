@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Кадр — камера iPhone для Windows</title>
+  <link rel="stylesheet" href="studio.css">
+  <script src="link.js" defer></script>
+  <script src="output.js" defer></script>
+  <script src="studio.js" defer></script>
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"><span></span></span><span>Кадр</span><small>Тестовая версия</small></div>
+    <div class="tools-group"><button class="button header-button" id="update">Обновления</button><button class="button header-button" id="help"><span class="symbol" aria-hidden="true">?</span> Подключение и помощь</button></div>
+  </header>
+
+  <main class="workspace">
+    <section class="monitor" aria-labelledby="monitor-title">
+      <div class="monitor-header">
+        <div><h1 id="monitor-title">Предпросмотр</h1><p><span class="dot" id="source-dot"></span><span id="source-status">iPhone подключён по Wi-Fi</span></p></div>
+        <span class="format" id="monitor-format">1080p / 60 кадр/с</span>
+      </div>
+      <div class="screen" id="screen">
+        <video autoplay playsinline muted class="feed" id="feed" hidden></video>
+        <canvas id="output-canvas" class="feed" hidden aria-label="Изображение на выходе"></canvas>
+        <div class="guides" id="guides" hidden aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <span class="sample" id="sample" hidden>Прямой эфир</span>
+        <div class="no-camera" id="no-camera"><strong>Ожидание iPhone</strong><button class="button accent" data-pair>Подключить iPhone</button></div>
+      </div>
+      <div class="monitor-tools" aria-label="Инструменты предпросмотра">
+        <div class="tools-group">
+          <button class="button tool" id="grid-button" aria-pressed="false"><span class="grid-icon" aria-hidden="true"></span> Сетка</button>
+          <button class="button tool" id="mirror-button" aria-pressed="false"><span class="mirror-icon" aria-hidden="true">◁┆▷</span> Зеркало</button>
+        </div>
+        <button class="button tool" id="fullscreen"><span class="expand-icon" aria-hidden="true">⛶</span> На весь экран</button>
+      </div>
+    </section>
+
+    <aside class="inspector" aria-label="Настройки камеры">
+      <section class="panel">
+        <h2>Устройство</h2>
+        <div class="device-row">
+          <span class="device-icon" aria-hidden="true"><span class="phone-icon"></span></span>
+          <div class="device-text"><strong>iPhone</strong><span id="device-status">Локальная сеть Wi-Fi</span></div>
+          <button class="button compact" id="connection">Отключить</button>
+        </div>
+      </section>
+
+      <section class="panel video-panel">
+        <h2>Изображение</h2>
+        <div class="select-row"><label for="camera">Камера</label><select id="camera"><option value="rear">Основная</option><option value="front">Фронтальная</option></select></div>
+        <div class="select-row"><label for="resolution">Разрешение вывода</label><select id="resolution"><option value="2160">4K UHD</option><option value="1080" selected>1080p</option><option value="720">720p</option></select></div>
+        <div class="select-row"><label for="fps">Частота кадров</label><select id="fps"><option value="60">60 кадр/с</option><option value="30">30 кадр/с</option></select></div>
+        <div class="select-row"><label for="fit">Вписывание</label><select id="fit"><option value="contain">Полный кадр</option><option value="cover">Заполнить</option></select></div>
+        <p id="output-format" class="dialog-note">Выход 1920 × 1080 / 60 кадр/с</p>
+        <div class="focus-block">
+          <div class="select-row">
+            <span class="setting-label" id="focus-label">Фокус</span>
+            <div class="focus-options" role="radiogroup" aria-labelledby="focus-label">
+              <label><input type="radio" name="focus-mode" id="focus-auto" checked><span>Авто</span></label>
+              <label><input type="radio" name="focus-mode" id="focus-manual"><span>Ручной</span></label>
+            </div>
+          </div>
+          <div class="range-block focus-range" id="focus-range" hidden>
+            <label for="focus-position">Положение фокуса</label><output for="focus-position" id="focus-value">50%</output>
+            <input id="focus-position" type="range" min="0" max="100" value="50" step="1" aria-describedby="focus-scale" disabled>
+            <div class="scale" id="focus-scale"><span>Ближе</span><span>Дальше</span></div>
+          </div>
+          <p id="focus-note" class="dialog-note">Доступность управления фокусом проверяется после подключения iPhone.</p>
+        </div>
+        <div class="range-block">
+          <label for="exposure">Яркость</label><output for="exposure" id="exposure-value">0</output>
+          <input id="exposure" type="range" min="-40" max="40" value="0" step="1">
+          <div class="scale" aria-hidden="true"><span>−40</span><span>0</span><span>+40</span></div>
+        </div>
+        <button class="text-button" id="reset">Сбросить настройки</button>
+      </section>
+
+      <section class="panel output-panel">
+        <h2>Kadr Camera</h2>
+        <p>Выбери эту камеру в Google Meet или OBS.</p>
+        <button class="button" id="virtual-camera" disabled>Включить камеру Windows</button>
+        <p id="virtual-status" role="status">Подключи iPhone.</p>
+      </section>
+      <section class="panel output-panel">
+        <h2>Запись на ПК</h2>
+        <p>Сохрани видео на ПК, чтобы проверить плавность и качество.</p>
+        <button class="button accent" id="record" disabled>Начать запись</button>
+        <p id="record-status" role="status"></p>
+        <p>Записывается выбранное разрешение выхода с яркостью, зеркалом и вписыванием.</p>
+      </section>
+    </aside>
+
+    <footer class="diagnostics" aria-label="Демонстрационные параметры сигнала">
+      <div class="diagnostics-title"><span class="signal-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span><strong>Сигнал</strong><small>Измерения WebRTC</small></span></div>
+      <div class="metric"><span>Разрешение</span><strong id="signal-size">1920 × 1080</strong></div>
+      <div class="metric"><span>Частота кадров</span><strong id="signal-fps">60 <small>кадр/с</small></strong></div>
+      <div class="metric"><span>Буфер приёма</span><strong id="signal-delay">—</strong></div>
+      <div class="metric last-metric"><span>Потеря кадров</span><strong id="signal-loss">0,0 <small>%</small></strong></div>
+    </footer>
+  </main>
+
+  <dialog id="pair-dialog" aria-labelledby="pair-title">
+    <form method="dialog" class="dialog-body">
+      <div class="dialog-header"><h2 id="pair-title">Подключение iPhone</h2><button class="button dialog-close" value="cancel" aria-label="Закрыть">×</button></div>
+      <label for="network">Домашняя сеть ПК</label>
+      <select id="network" aria-label="Домашняя сеть ПК"></select>
+      <p>ПК может быть подключён кабелем, iPhone — по Wi-Fi к тому же роутеру.</p>
+      <div class="wizard-tabs" role="group" aria-label="Этап подключения">
+        <button type="button" class="button" id="setup-tab" aria-pressed="true">Первое подключение</button>
+        <button type="button" class="button" id="camera-tab" aria-pressed="false">Включить камеру</button>
+      </div>
+      <div id="setup-step">
+        <p>Отсканируй QR-код камерой iPhone и открой страницу в Safari.</p>
+        <img id="setup-qr" width="200" height="200" alt="QR-код установки сертификата">
+        <p><a id="setup-url">Страница установки сертификата</a></p>
+        <p>На телефоне установи профиль и включи доверие к Kadr Local Camera. Затем перейди к этапу «Включить камеру».</p>
+      </div>
+      <div id="camera-step" hidden>
+        <img id="pair-qr" width="200" height="200" alt="QR-код подключения iPhone">
+        <p><a id="pair-url">Ссылка для iPhone</a></p>
+        <p>Нажми «Включить камеру» на iPhone. Оставь Safari открытым.</p>
+      </div>
+      <details><summary>Страница на iPhone не открывается</summary>
+        <p>Проверь, что телефон подключён к основной сети роутера. Для VPN на ПК добавь домашнюю подсеть в режим «Напрямую».</p>
+        <div class="tools-group"><code id="subnet"></code><button class="button" type="button" id="copy-subnet">Копировать подсеть</button></div>
+        <p>В Amnezia отключи соединение → Раздельное туннелирование сайтов → включи → Напрямую → добавь подсеть → подключи VPN. Режим применяется ко всему выбранному списку адресов.</p>
+        <p id="network-check" role="status"></p><button class="button" type="button" id="check-network">Проверить сервер</button>
+      </details>
+      <p><a href="/guide.html" target="_blank">Полная инструкция</a></p>
+    </form>
+  </dialog>
+  <div class="sr-only" id="announcement" aria-live="polite"></div>
+  <p id="app-status" class="app-status" role="status"></p>
+</body>
+</html>

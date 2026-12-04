@@ -1,0 +1,51 @@
+appId: studio.kadr.camera
+productName: Кадр
+asar: true
+directories:
+  output: dist
+files:
+  - main.cjs
+  - preload.cjs
+  - camera-service.cjs
+  - server.cjs
+  - network.cjs
+  - index.html
+  - studio.js
+  - studio.css
+  - link.js
+  - output.js
+  - phone.html
+  - phone.js
+  - setup.html
+  - guide.html
+  - build/icon.png
+  - LICENSE
+  - THIRD_PARTY_NOTICES.md
+extraResources:
+  - from: native/bin
+    to: native
+    filter:
+      - "**/*.dll"
+      - "**/*.exe"
+  - from: native/softcam/LICENSE
+    to: licenses/softcam-LICENSE.txt
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  icon: build/icon.ico
+  artifactName: Kadr-Setup-${version}-${arch}.${ext}
+  signAndEditExecutable: false
+nsis:
+  oneClick: false
+  perMachine: true
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  include: build/installer.nsh
+  installerLanguages: [ru_RU, en_US]
+publish:
+  provider: github
+  owner: zaklex0
+  repo: kadr-camera
+  releaseType: release

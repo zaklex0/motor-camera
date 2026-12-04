@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#151713">
+<title>Кадр — iPhone</title>
+<link rel="stylesheet" href="studio.css">
+<script src="link.js" defer></script><script src="phone.js" defer></script>
+<style>
+body { padding: max(20px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); max-width: 700px; margin: auto; }
+video { display: block; width: 100%; aspect-ratio: 16/9; object-fit: contain; background: #080a07; border-radius: 12px; margin: 20px 0; }
+.phone-actions { display: flex; gap: 12px; margin: 18px 0; }
+.phone-actions button { min-height: 48px; flex: 1; }
+#status, #settings { line-height: 1.5; margin: 12px 0; overflow-wrap: anywhere; }
+select, input { font-size: 16px; }
+button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+button:active { opacity: .75; }
+.note { font-size: 14px; color: var(--muted); line-height: 1.5; }
+</style></head>
+<body>
+<div class="brand"><span>Кадр</span><small>Камера iPhone</small></div>
+<video id="preview" autoplay playsinline muted></video>
+<p id="status" role="status">Подключение к ПК…</p>
+<div class="phone-actions"><button class="button accent" id="start" disabled>Включить камеру</button><button class="button" id="stop" disabled>Остановить</button></div>
+<p id="settings"></p>
+<p class="note">Оставь эту страницу открытой и экран включённым. Разрешение, частоту кадров и камеру можно выбрать в окне «Кадра» на ПК.</p>
+</body></html>
