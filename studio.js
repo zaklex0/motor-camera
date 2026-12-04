@@ -159,7 +159,7 @@ for (const id of ["camera", "resolution", "fps", "focus-auto", "focus-manual", "
   saveSettings();
 };
 $("bitrate").onchange = () => {
-  if (!$("bitrate").checkValidity()) {
+  if (!$("bitrate").checkValidity() || !Number.isInteger(Number($("bitrate").value)) || Number($("bitrate").value) < 500 || Number($("bitrate").value) > 100000) {
     $("bitrate-note").textContent = "Введи целое число от 500 до 100 000 кбит/с.";
     $("bitrate").reportValidity();
     return;

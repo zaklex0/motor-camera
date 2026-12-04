@@ -52,7 +52,7 @@
         <div class="select-row"><label for="camera">Камера</label><select id="camera"><option value="rear">Основная</option><option value="front">Фронтальная</option></select></div>
         <div class="select-row"><label for="resolution">Разрешение вывода</label><select id="resolution"><option value="2160">4K UHD</option><option value="1080" selected>1080p</option><option value="720">720p</option></select></div>
         <div class="select-row"><label for="fps">Частота кадров</label><select id="fps"><option value="60">60 кадр/с</option><option value="30">30 кадр/с</option></select></div>
-        <div class="select-row"><label for="bitrate">Битрейт, кбит/с</label><input id="bitrate" type="number" min="500" max="100000" step="1" value="10000" inputmode="numeric" list="bitrate-options" aria-describedby="bitrate-note"></div>
+        <div class="select-row"><label for="bitrate">Битрейт, кбит/с</label><input id="bitrate" type="number" required min="500" max="100000" step="1" value="10000" inputmode="numeric" list="bitrate-options" aria-describedby="bitrate-note"></div>
         <datalist id="bitrate-options"><option value="2500"></option><option value="5000"></option><option value="10000"></option><option value="15000"></option><option value="20000"></option><option value="30000"></option><option value="50000"></option><option value="80000"></option></datalist>
         <p id="bitrate-note" class="dialog-note" role="status">Лимит передачи 10 Мбит/с. Фактический битрейт показан ниже.</p>
         <div class="select-row"><label for="fit">Вписывание</label><select id="fit"><option value="contain">Полный кадр</option><option value="cover">Заполнить</option></select></div>
