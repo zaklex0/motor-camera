@@ -1,15 +1,21 @@
 "use strict";
 const $ = id => document.getElementById(id);
 const feed = $("feed");
+let bitrateKbps = 10000;
 try {
   const saved = JSON.parse(localStorage.getItem("kadr-settings") || "{}");
+  if (Number.isInteger(saved.bitrate) && saved.bitrate >= 500 && saved.bitrate <= 100000) bitrateKbps = saved.bitrate;
+  else saved.resolution = "1080";
   for (const id of ["camera", "resolution", "fps", "fit"]) {
     if ([...$(id).options].some(option => option.value === saved[id])) $(id).value = saved[id];
   }
 } catch {}
+$("bitrate").value = String(bitrateKbps);
+$("bitrate-note").textContent = `Лимит передачи ${bitrateKbps / 1000} Мбит/с. Фактический битрейт показан ниже.`;
 function saveSettings() {
   const saved = {};
   for (const id of ["camera", "resolution", "fps", "fit"]) saved[id] = $(id).value;
+  saved.bitrate = bitrateKbps;
   localStorage.setItem("kadr-settings", JSON.stringify(saved));
 }
 const output = new OutputPipeline(feed, $("output-canvas"));
@@ -49,7 +55,7 @@ output.listeners.add(async () => {
 function message(text) { $("announcement").textContent = text; $("device-status").textContent = text; }
 function settings() {
   return { camera: $("camera").value, height: Number($("resolution").value), fps: Number($("fps").value),
-    focus: $("focus-manual").checked ? "manual" : "auto", position: Number($("focus-position").value) };
+    bitrate: bitrateKbps, focus: $("focus-manual").checked ? "manual" : "auto", position: Number($("focus-position").value) };
 }
 function sendSettings() { link?.send({ type: "settings", settings: settings() }); }
 function setConnected(value) {
@@ -152,6 +158,17 @@ for (const id of ["camera", "resolution", "fps", "focus-auto", "focus-manual", "
   if (id !== "fit") sendSettings();
   saveSettings();
 };
+$("bitrate").onchange = () => {
+  if (!$("bitrate").checkValidity()) {
+    $("bitrate-note").textContent = "Введи целое число от 500 до 100 000 кбит/с.";
+    $("bitrate").reportValidity();
+    return;
+  }
+  bitrateKbps = Number($("bitrate").value);
+  $("bitrate-note").textContent = `Лимит передачи ${bitrateKbps / 1000} Мбит/с. Фактический битрейт показан ниже.`;
+  saveSettings();
+  sendSettings();
+};
 let focusTimer;
 $("focus-position").oninput = () => {
   $("focus-value").value = $("focus-position").value + "%";
@@ -172,6 +189,8 @@ for (const id of ["grid-button", "mirror-button"]) $(id).onclick = () => {
 $("fullscreen").onclick = () => $("screen").requestFullscreen().catch(error => message(error.message));
 $("reset").onclick = () => {
   $("camera").value = "rear"; $("resolution").value = "1080"; $("fps").value = "60";
+  bitrateKbps = 10000; $("bitrate").value = "10000";
+  $("bitrate-note").textContent = "Лимит передачи 10 Мбит/с. Фактический битрейт показан ниже.";
   $("focus-auto").checked = true; $("focus-position").value = "50"; $("focus-value").value = "50%";
   $("focus-range").hidden = true; $("exposure").value = "0"; $("exposure").oninput();
   $("fit").value = "contain"; configureOutput(); sendSettings(); saveSettings();

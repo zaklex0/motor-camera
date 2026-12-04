@@ -5,7 +5,7 @@ const stopButton = document.getElementById("stop");
 const preview = document.getElementById("preview");
 let stream, peer, candidates = [], wakeLock, busy = false, sender;
 let encodingWarning = "", captureWarning = "", previousEncoding;
-let desired = { camera: "rear", height: 1080, fps: 60, focus: "auto", position: 50 };
+let desired = { camera: "rear", height: 1080, fps: 60, bitrate: 10000, focus: "auto", position: 50 };
 let link;
 const token = location.hash.slice(1) || sessionStorage.getItem("kadr-token");
 if (token) sessionStorage.setItem("kadr-token", token);
@@ -23,7 +23,7 @@ function report() {
 }
 async function configureEncoding() {
   if (!sender || !peer || peer.signalingState === "closed") return;
-  const maxBitrate = desired.height === 2160 ? 80000000 : desired.height === 1080 ? 30000000 : 12000000;
+  const maxBitrate = desired.bitrate * 1000;
   encodingWarning = "";
   const parameters = sender.getParameters();
   if (!parameters.encodings?.length) {
@@ -136,13 +136,16 @@ async function applyFocus() {
 async function receive(message) {
   if (message.type === "settings") {
     const previous = desired;
-    desired = message.settings;
+    desired = { ...message.settings, bitrate: Number.isInteger(message.settings.bitrate) && message.settings.bitrate >= 500 && message.settings.bitrate <= 100000 ? message.settings.bitrate : 10000 };
     if (!stream) return;
     if (busy) return;
     busy = true;
     try {
       if (previous.camera !== desired.camera || previous.height !== desired.height || previous.fps !== desired.fps) await acquire();
-      else if (previous.focus !== desired.focus || previous.position !== desired.position) await applyFocus();
+      else {
+        if (previous.bitrate !== desired.bitrate) { await configureEncoding(); report(); }
+        if (previous.focus !== desired.focus || previous.position !== desired.position) await applyFocus();
+      }
     } catch (error) {
       if (!stream?.getVideoTracks().some(track => track.readyState === "live")) {
         stop();
