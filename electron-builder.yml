@@ -4,6 +4,7 @@ asar: true
 directories:
   output: dist
 files:
+  - update-service.cjs
   - main.cjs
   - preload.cjs
   - camera-service.cjs

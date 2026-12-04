@@ -18,6 +18,8 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Check JavaScript
         run: npm run check
+      - name: Test update service
+        run: npm run test:updates
       - name: Build native camera
         shell: pwsh
         run: ./native/build.ps1

@@ -8,6 +8,8 @@ contextBridge.exposeInMainWorld("kadr", {
   recordingStart: extension => ipcRenderer.invoke("record:start", extension),
   recordingChunk: data => ipcRenderer.invoke("record:chunk", data),
   recordingStop: () => ipcRenderer.invoke("record:stop"),
+  updateStatus: () => ipcRenderer.invoke("update:status"),
+  updateDownload: () => ipcRenderer.invoke("update:download"),
   updateCheck: () => ipcRenderer.invoke("update:check"),
   updateInstall: () => ipcRenderer.invoke("update:install"),
   onUpdate: callback => ipcRenderer.on("update:status", (_event, data) => callback(data))

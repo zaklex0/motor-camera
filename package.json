@@ -1,13 +1,14 @@
 {
   "name": "kadr-camera",
-  "version": "0.2.5",
+  "version": "0.2.6",
   "private": true,
   "scripts": {
     "start": "electron .",
     "server": "node server.cjs",
     "check": "node scripts/check.cjs",
     "native": "powershell -NoProfile -ExecutionPolicy Bypass -File native/build.ps1",
-    "dist": "node scripts/verify-native.cjs && electron-builder --win --x64"
+    "dist": "node scripts/verify-native.cjs && electron-builder --win --x64",
+    "test:updates": "node --test scripts/test-updates.cjs"
   },
   "dependencies": {
     "electron-updater": "^6.8.11",

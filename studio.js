@@ -323,13 +323,35 @@ if (window.kadr) {
     if (!nativeReady) $("virtual-status").textContent = "Модуль камеры доступен в полной сборке Windows.";
     document.querySelector(".brand small").textContent = "v" + info.version;
   });
-  let downloaded = false;
-  window.kadr.onUpdate(data => { $("app-status").textContent = data.text; downloaded = data.state === "downloaded" || downloaded; $("update").textContent = downloaded ? "Установить обновление" : "Обновления"; });
+  let updateState = { state: "idle" };
+  function showUpdate(data) {
+    updateState = data;
+    $("app-status").textContent = data.text;
+    $("update").disabled = data.state === "checking";
+    $("update").textContent = data.state === "checking" ? "Проверяем…" : "Проверить обновления";
+    $("update-banner").hidden = !["available", "progress", "downloaded"].includes(data.state);
+    $("update-title").textContent = data.state === "downloaded" ? "Обновление готово" : "Доступна версия " + (data.version || "");
+    $("update-text").textContent = data.text;
+    $("update-action").disabled = data.state === "progress";
+    $("update-action").textContent = data.state === "downloaded" ? "Установить и перезапустить" : data.state === "progress" ? "Загружаем…" : "Загрузить обновление";
+  }
+  window.kadr.onUpdate(showUpdate);
+  window.kadr.updateStatus().then(showUpdate).catch(error => { $("app-status").textContent = error.message; });
   $("update").onclick = async () => {
-    if (recorder?.state === "recording" || virtualActive) { $("app-status").textContent = "Останови запись и камеру Windows перед обновлением."; return; }
+    $("update").disabled = true;
+    try { showUpdate(await window.kadr.updateCheck()); }
+    catch (error) { $("app-status").textContent = "Проверка обновлений: " + error.message; }
+    finally { $("update").disabled = false; }
+  };
+  $("update-action").onclick = async () => {
     try {
-      if (downloaded) await window.kadr.updateInstall();
-      else { $("app-status").textContent = "Проверка обновлений…"; const result = await window.kadr.updateCheck(); $("app-status").textContent = result.text; }
-    } catch (error) { $("app-status").textContent = "Проверка обновлений: " + error.message; }
+      if (updateState.state === "downloaded") {
+        if (recorder?.state === "recording" || recordStarting || virtualActive) {
+          $("update-text").textContent = "Останови запись и камеру Windows перед установкой обновления.";
+          return;
+        }
+        await window.kadr.updateInstall();
+      } else showUpdate(await window.kadr.updateDownload());
+    } catch (error) { $("update-text").textContent = error.message; }
   };
 }

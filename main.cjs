@@ -1,11 +1,12 @@
-const { app, BrowserWindow, ipcMain, dialog, shell, session } = require("electron");
+const { app, BrowserWindow, ipcMain, dialog, shell, session, Notification } = require("electron");
 const fs = require("node:fs");
 const path = require("node:path");
 const { autoUpdater } = require("electron-updater");
+const { createUpdateService } = require("./update-service.cjs");
 const { startServer } = require("./server.cjs");
 const { getNetworks, networkInfo } = require("./network.cjs");
 const { CameraService } = require("./camera-service.cjs");
-let window, server, camera, recording, preferences = {};
+let window, server, camera, recording, updates, preferences = {};
 const recordings = new Set();
 const dataPath = () => app.getPath("userData");
 const prefPath = () => path.join(dataPath(), "preferences.json");
@@ -98,27 +99,29 @@ async function start() {
     return true;
   });
   handle("record:stop", stopRecording);
-  autoUpdater.autoDownload = false;
-  autoUpdater.autoInstallOnAppQuit = false;
-  const updateStatus = data => { if (!window.isDestroyed()) window.webContents.send("update:status", data); };
-  autoUpdater.on("error", error => updateStatus({ state: "error", text: error.message }));
-  autoUpdater.on("update-not-available", () => updateStatus({ state: "current", text: "Установлена последняя версия" }));
-  autoUpdater.on("download-progress", progress => updateStatus({ state: "progress", text: "Загрузка обновления " + Math.round(progress.percent) + "%" }));
-  autoUpdater.on("update-downloaded", () => updateStatus({ state: "downloaded", text: "Обновление готово к установке" }));
-  handle("update:check", async () => {
-    if (!app.isPackaged) return { text: "Проверка обновлений доступна в установленной версии" };
-    const result = await autoUpdater.checkForUpdates();
-    if (result && result.updateInfo.version !== app.getVersion()) {
-      const answer = await dialog.showMessageBox(window, { type: "question", buttons: ["Загрузить", "Позже"],
-        message: "Доступна версия " + result.updateInfo.version, detail: "Загрузить обновление с GitHub?" });
-      if (answer.response === 0) await autoUpdater.downloadUpdate();
+  app.setAppUserModelId("studio.kadr.camera");
+  updates = createUpdateService({ updater: autoUpdater, packaged: app.isPackaged,
+    onStatus: data => { if (!window.isDestroyed()) window.webContents.send("update:status", data); },
+    notify: version => {
+      if (!Notification.isSupported()) return;
+      const notification = new Notification({ title: "Доступно обновление «Кадра»",
+        body: "Вышла версия " + version + ". Открой приложение, чтобы загрузить обновление.",
+        icon: path.join(__dirname, "build", "icon.png") });
+      notification.on("click", () => {
+        if (window.isDestroyed()) return;
+        if (window.isMinimized()) window.restore();
+        window.show(); window.focus();
+      });
+      notification.show();
     }
-    return { text: "Проверка завершена" };
   });
+  handle("update:status", () => updates.getStatus());
+  handle("update:check", () => updates.check());
+  handle("update:download", () => updates.download());
   handle("update:install", () => {
     if (recording) throw new Error("Сначала останови запись");
-    camera.stop();
-    autoUpdater.quitAndInstall();
+    if (camera.process) throw new Error("Сначала останови камеру Windows");
+    updates.install();
   });
   window.on("close", event => {
     if (recording) {
@@ -128,10 +131,11 @@ async function start() {
   });
   window.on("closed", () => { camera.stop(); app.quit(); });
   await window.loadURL(server.url);
+  updates.start();
 }
 async function stopRecording() {
   await Promise.allSettled([...recordings]);
   if (recording) { const file = recording; recording = null; await file.close(); }
   return true;
 }
-app.on("before-quit", () => { camera?.stop(); server?.close(); });
+app.on("before-quit", () => { updates?.stop(); camera?.stop(); server?.close(); });

@@ -176,3 +176,8 @@ dialog { max-height: calc(100dvh - 40px); overflow-y: auto; width: min(520px, ca
   .diagnostics-title { grid-column: 1 / -1; border-right: 0; border-bottom: 1px solid var(--line); padding-bottom: 9px; }
   .metric:nth-child(odd) { border-right: 0; }
 }
+
+.update-banner { max-width:1440px; margin:16px auto 0; padding:16px 24px; display:flex; align-items:center; justify-content:space-between; gap:20px; border:1px solid var(--accent); border-radius:12px; background:var(--surface); }
+.update-banner[hidden] { display:none; }
+.update-banner p { margin:6px 0 0; color:var(--muted); font-size:13px; }
+.update-banner .button { flex-shrink:0; }

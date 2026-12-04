@@ -12,8 +12,13 @@
 <body>
   <header class="app-header">
     <div class="brand"><span class="brand-mark" aria-hidden="true"><span></span></span><span>Кадр</span><small>Тестовая версия</small></div>
-    <div class="tools-group"><button class="button header-button" id="update">Обновления</button><button class="button header-button" id="help"><span class="symbol" aria-hidden="true">?</span> Подключение и помощь</button></div>
+    <div class="tools-group"><button class="button header-button" id="update">Проверить обновления</button><button class="button header-button" id="help"><span class="symbol" aria-hidden="true">?</span> Подключение и помощь</button></div>
   </header>
+
+  <section class="update-banner" id="update-banner" aria-label="Обновление приложения" hidden>
+    <div><strong id="update-title">Доступно обновление</strong><p id="update-text" role="status"></p></div>
+    <button class="button accent" id="update-action">Загрузить обновление</button>
+  </section>
 
   <main class="workspace">
     <section class="monitor" aria-labelledby="monitor-title">
