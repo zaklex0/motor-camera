@@ -1,6 +1,6 @@
 {
   "name": "kadr-camera",
-  "version": "0.2.9",
+  "version": "0.3.0",
   "private": true,
   "scripts": {
     "start": "electron .",
@@ -19,7 +19,8 @@
   },
   "devDependencies": {
     "electron": "^45.6.1",
-    "electron-builder": "^26.18.0"
+    "electron-builder": "^26.18.0",
+    "@mediapipe/tasks-vision": "1.3.0"
   },
   "description": "Motor — iPhone camera for Windows over local WebRTC",
   "main": "main.cjs",

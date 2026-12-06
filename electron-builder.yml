@@ -14,6 +14,11 @@ files:
   - studio.js
   - studio.css
   - link.js
+  - effects-state.js
+  - effects-renderer.js
+  - effects-ui.js
+  - segment-worker.js
+  - vendor/**
   - output.js
   - phone.html
   - phone.js

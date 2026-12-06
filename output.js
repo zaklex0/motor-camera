@@ -8,6 +8,8 @@ class OutputPipeline {
     this.fit = "contain";
     this.mirror = false;
     this.brightness = 0;
+    this.effects = MotorEffects.defaults();
+    this.onEffectStatus = () => {};
     this.listeners = new Set();
     this.running = false;
     this.lastDraw = 0;
@@ -26,6 +28,17 @@ class OutputPipeline {
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "high";
     if (video.readyState >= 2 && video.videoWidth) {
+      const e = this.effects;
+      const processed = e.whiteBalance === "manual" || e.rotation || e.zoom !== 100 || e.panX || e.panY || e.background !== "none" || e.filter !== "none" || e.effect !== "none" || Object.values(e.enabled).some(Boolean);
+      if (processed) {
+        if (this.processingError) { ctx.restore(); return; }
+        try {
+          this.renderer ||= new EffectsRenderer(text => this.onEffectStatus(text));
+          const image = this.renderer.draw(video, canvas.width, canvas.height, this.fit, { ...e, mirror: this.mirror });
+          if (image) ctx.drawImage(image, 0, 0);
+        } catch (error) { this.processingError = error.message; this.onEffectStatus("Обработка изображения недоступна: " + error.message); }
+        ctx.restore(); return;
+      }
       const ratio = this.fit === "cover"
         ? Math.max(canvas.width / video.videoWidth, canvas.height / video.videoHeight)
         : Math.min(canvas.width / video.videoWidth, canvas.height / video.videoHeight);
@@ -53,6 +66,7 @@ class OutputPipeline {
   }
   stop() {
     this.running = false;
+    this.renderer?.resetSegmentation();
     if (this.video.cancelVideoFrameCallback) this.video.cancelVideoFrameCallback(this.callback);
     else cancelAnimationFrame(this.callback);
     this.context.fillStyle = "#000";

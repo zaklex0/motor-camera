@@ -1,0 +1,2 @@
+# Preserve exact upstream asset bytes for checksum verification on Windows.
+vendor/** -text

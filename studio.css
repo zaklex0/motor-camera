@@ -181,3 +181,30 @@ dialog { max-height: calc(100dvh - 40px); overflow-y: auto; width: min(520px, ca
 .update-banner[hidden] { display:none; }
 .update-banner p { margin:6px 0 0; color:var(--muted); font-size:13px; }
 .update-banner .button { flex-shrink:0; }
+.editing-panel { padding:0; }
+.editing-panel > summary { cursor:pointer; padding:18px; font-size:16px; font-weight:650; list-style:none; display:flex; align-items:center; justify-content:space-between; }
+.editing-panel > summary::-webkit-details-marker { display:none; }
+.editing-panel > summary::after { content:"＋"; color:var(--muted); font-weight:400; }
+.editing-panel[open] > summary::after { content:"−"; }
+.editing-panel[open] > summary { border-bottom:1px solid var(--line); }
+.editing-body { padding:14px 18px 18px; }
+.editing-toolbar { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:12px; color:var(--muted); font-size:12px; }
+.fx-control { padding:11px 0; border-bottom:1px solid #373c3266; }
+.fx-control[hidden], #fx-background-file-row[hidden], #fx-wb-manual[hidden] { display:none; }
+.fx-label { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; font-size:13px; color:var(--muted); }
+.fx-label > span { display:flex; gap:10px; align-items:center; }
+.fx-label output { font-size:12px; font-variant-numeric:tabular-nums; color:var(--main); min-width:35px; text-align:right; }
+.fx-control > input[type="range"] { display:block; width:100%; margin:0; accent-color:var(--accent); height:20px; }
+.fx-control > input:disabled { opacity:.35; cursor:default; }
+.fx-switch { appearance:none; width:31px; height:18px; border:1px solid var(--line); border-radius:12px; background:var(--canvas); cursor:pointer; margin:0; }
+.fx-switch::before { content:""; display:block; width:12px; height:12px; border-radius:50%; background:var(--muted); margin:2px; }
+.fx-switch:checked { background:#35452c; border-color:var(--accent); }
+.fx-switch:checked::before { background:var(--accent); transform:translateX(12px); }
+.crop-modes { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:0 0 12px; }
+#crop-map { width:100%; height:auto; border-radius:6px; cursor:grab; touch-action:none; display:block; }
+#crop-map:active { cursor:grabbing; }
+.fx-select-label { display:block; color:var(--muted); font-size:13px; margin-bottom:8px; }
+#fx-background { width:100%; max-width:100%; font-size:12px; }
+.file-button { display:inline-block; cursor:pointer; margin:12px 8px 0 0; }
+.editing-body > .dialog-note { margin:8px 0; }
+.crop-modes .button[aria-pressed="true"] { color:var(--accent); border-color:var(--accent); }

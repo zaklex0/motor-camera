@@ -91,8 +91,8 @@ const profile = `<?xml version="1.0" encoding="UTF-8"?>
 <key>PayloadDisplayName</key><string>Motor Local Camera</string>
 <key>PayloadDescription</key><string>Trust the HTTPS camera page served by your Windows PC.</string>
 </dict></plist>`;
-const files = new Set(["build/icon.png", "index.html", "studio.css", "studio.js", "phone.html", "phone.js", "link.js", "output.js", "setup.html", "guide.html"]);
-const types = { ".png": "image/png", ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript" };
+const files = new Set(["effects-state.js", "effects-renderer.js", "effects-ui.js", "segment-worker.js", "vendor/vision/vision_bundle.mjs", "vendor/vision/wasm/vision_wasm_module_internal.js", "vendor/vision/wasm/vision_wasm_module_internal.wasm", "vendor/models/selfie_segmenter.tflite", "build/icon.png", "index.html", "studio.css", "studio.js", "phone.html", "phone.js", "link.js", "output.js", "setup.html", "guide.html"]);
+const types = { ".mjs": "text/javascript", ".wasm": "application/wasm", ".tflite": "application/octet-stream", ".png": "image/png", ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript" };
 let qr;
 async function handler(req, res) {
   try {
@@ -102,7 +102,7 @@ async function handler(req, res) {
     res.setHeader("Cache-Control", "no-store");
     res.setHeader("Referrer-Policy", "no-referrer");
     res.setHeader("X-Content-Type-Options", "nosniff");
-    res.setHeader("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ws: wss: http:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'");
+    res.setHeader("Content-Security-Policy", "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' ws: wss: http:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'");
     if (url.pathname === "/setup") {
       res.setHeader("Content-Type", "text/html; charset=utf-8");
       res.setHeader("Access-Control-Allow-Origin", `http://127.0.0.1:${httpPort}`);
