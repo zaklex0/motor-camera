@@ -4,7 +4,7 @@ const fs = require("node:fs");
 class CameraService {
   constructor(directory) { this.directory = directory; this.process = null; this.waiter = null; }
   async start(width, height, fps) {
-    this.stop();
+    await this.stop();
     if (![720, 1080, 2160].includes(height) || width !== height * 16 / 9 || ![30, 60].includes(fps)) {
       throw new Error("Недопустимый формат камеры");
     }
@@ -15,9 +15,10 @@ class CameraService {
     const child = spawn(exe, [dll, String(width), String(height), String(fps)], { windowsHide: true });
     this.process = child;
     this.error = "";
-    child.stderr.on("data", data => { this.error = (this.error + data).slice(-2000); });
-    child.stdin.on("error", error => this.fail(error));
-    child.on("error", error => this.fail(error));
+    child.stderr.on("data", data => { if (this.process === child) this.error = (this.error + data).slice(-2000); });
+    const failCurrent = error => { if (this.process === child) this.fail(error); };
+    child.stdin.on("error", failCurrent);
+    child.on("error", failCurrent);
     child.on("exit", code => {
       if (this.process === child) { this.process = null; this.fail(new Error(this.error || "Камера остановлена, код " + code)); }
     });
@@ -26,12 +27,16 @@ class CameraService {
       text += data.toString();
       const lines = text.split("\n"); text = lines.pop();
       for (const line of lines) {
-        if (["READY", "FRAME"].includes(line.trim()) && this.waiter) {
+        if (this.process === child && ["READY", "FRAME"].includes(line.trim()) && this.waiter) {
           clearTimeout(this.waiter.timer); this.waiter.resolve(); this.waiter = null;
         }
       }
     });
-    await this.wait();
+    try { await this.wait(); }
+    catch (error) {
+      if (this.process === child) await this.stop();
+      throw error;
+    }
   }
   wait() {
     return new Promise((resolve, reject) => {
@@ -51,9 +56,17 @@ class CameraService {
     if (this.waiter) { clearTimeout(this.waiter.timer); this.waiter.reject(error); this.waiter = null; }
   }
   stop() {
+    if (this.stopping) return this.stopping;
     const child = this.process; this.process = null;
     this.fail(new Error("Камера остановлена"));
-    if (child) { child.stdin.destroy(); child.kill(); }
+    if (!child) return Promise.resolve();
+    // EOF gives the bridge time to mark its shared buffer inactive for OBS.
+    this.stopping = new Promise(resolve => {
+      const deadline = setTimeout(() => child.kill(), 1000);
+      child.once("close", () => { clearTimeout(deadline); resolve(); });
+      child.stdin.end();
+    }).finally(() => { this.stopping = null; });
+    return this.stopping;
   }
 }
 module.exports = { CameraService };

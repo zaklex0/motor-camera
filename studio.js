@@ -2,8 +2,10 @@
 const $ = id => document.getElementById(id);
 const feed = $("feed");
 let bitrateKbps = 10000;
+let virtualWanted = true;
 try {
   const saved = JSON.parse(localStorage.getItem("kadr-settings") || "{}");
+  virtualWanted = saved.virtualCamera !== false;
   if (Number.isInteger(saved.bitrate) && saved.bitrate >= 500 && saved.bitrate <= 100000) bitrateKbps = saved.bitrate;
   else saved.resolution = "1080";
   for (const id of ["camera", "resolution", "fps", "fit"]) {
@@ -16,12 +18,14 @@ function saveSettings() {
   const saved = {};
   for (const id of ["camera", "resolution", "fps", "fit"]) saved[id] = $(id).value;
   saved.bitrate = bitrateKbps;
+  saved.virtualCamera = virtualWanted;
   localStorage.setItem("kadr-settings", JSON.stringify(saved));
 }
 const output = new OutputPipeline(feed, $("output-canvas"));
 let link, peer, candidates = [], connected = false, focusCaps = {}, previousStats;
 let recorder, chunks = [], outputStream, writeQueue = Promise.resolve(), virtualActive = false, frameBusy = false;
 let nativeReady = false, recordStarting = false;
+let virtualTransition, virtualFormat, virtualError = "";
 let deliveredFrames = 0;
 setInterval(() => {
   if (virtualActive) $("virtual-status").textContent = "Motor Camera · " + deliveredFrames + " кадр/с";
@@ -35,21 +39,64 @@ function configureOutput() {
   output.configure(Number($("resolution").value), Number($("fps").value));
   output.fit = $("fit").value;
   $("output-format").textContent = `Выход ${output.canvas.width} × ${output.canvas.height} / ${output.fps} кадр/с`;
+  void reconcileVirtual();
 }
-async function stopVirtual() {
-  virtualActive = false;
-  await window.kadr?.cameraStop();
-  $("virtual-camera").textContent = "Включить камеру Windows";
-  $("virtual-status").textContent = connected ? "Камера Windows выключена." : "Подключи iPhone.";
-  lockFormat(recorder?.state === "recording" || recordStarting);
+function refreshVirtualControls() {
+  $("virtual-camera").disabled = !nativeReady || !!virtualTransition;
+  $("virtual-camera").textContent = virtualWanted ? "Выключить камеру Windows" : "Включить камеру Windows";
+  if (!nativeReady) {
+    $("virtual-status").textContent = "Модуль камеры доступен в полной сборке Windows.";
+  } else if (virtualError) {
+    $("virtual-status").textContent = virtualError;
+    $("virtual-camera").textContent = "Повторить запуск камеры Windows";
+  } else if (virtualTransition) {
+    $("virtual-status").textContent = "Переключение камеры Windows…";
+  } else if (virtualActive) {
+    $("virtual-status").textContent = "В Meet или OBS выбери Motor Camera.";
+  } else {
+    $("virtual-status").textContent = virtualWanted
+      ? "Motor Camera появится с чёрным кадром до подключения iPhone."
+      : "Вывод видео в камеру Windows выключен.";
+  }
+}
+function reconcileVirtual() {
+  if (virtualTransition) return virtualTransition;
+  const shouldRun = () => connected && nativeReady && virtualWanted && !virtualError;
+  const formatKey = () => output.canvas.height + "/" + output.fps;
+  const needsRestart = () => virtualActive && virtualFormat !== formatKey();
+  if (virtualActive === shouldRun() && !needsRestart()) { refreshVirtualControls(); return; }
+  virtualTransition = Promise.resolve().then(async () => {
+    while (virtualActive !== shouldRun() || needsRestart()) {
+      if (!virtualActive) {
+        lockFormat(true);
+        virtualFormat = formatKey();
+        await window.kadr.cameraStart({ width: output.canvas.width, height: output.canvas.height, fps: output.fps });
+        virtualActive = true;
+      } else {
+        virtualActive = false;
+        await window.kadr.cameraStop();
+      }
+    }
+  }).catch(error => {
+    virtualActive = false;
+    virtualError = error.message;
+  }).finally(() => {
+    virtualTransition = null;
+    lockFormat(recorder?.state === "recording" || recordStarting);
+    refreshVirtualControls();
+  });
+  refreshVirtualControls();
+  return virtualTransition;
 }
 output.listeners.add(async () => {
-  if (!virtualActive || frameBusy) return;
+  if (!virtualActive || virtualTransition || frameBusy) return;
   frameBusy = true;
   try { if (await window.kadr.cameraFrame(output.pixels())) deliveredFrames++; }
   catch (error) {
-    await stopVirtual();
-    $("virtual-status").textContent = error.message;
+    if (!virtualTransition && virtualActive) {
+      virtualError = error.message;
+      await reconcileVirtual();
+    }
   } finally { frameBusy = false; }
 });
 function message(text) { $("announcement").textContent = text; $("device-status").textContent = text; }
@@ -59,6 +106,7 @@ function settings() {
 }
 function sendSettings() { link?.send({ type: "settings", settings: settings() }); }
 function setConnected(value) {
+  if (value && !connected) virtualError = "";
   connected = value;
   feed.hidden = !value; $("sample").hidden = !value; $("no-camera").hidden = value;
   $("output-canvas").hidden = !value;
@@ -68,7 +116,7 @@ function setConnected(value) {
   $("source-status").textContent = value ? "Видео с iPhone" : "Ожидание iPhone";
   $("connection").textContent = value ? "Отключить" : "Подключить";
   $("record").disabled = !value;
-  $("virtual-camera").disabled = !value || !nativeReady;
+  void reconcileVirtual();
   $("focus-manual").disabled = !value || !focusCaps.manual;
   $("focus-auto").disabled = !value || !focusCaps.auto;
   $("focus-position").disabled = !value || !focusCaps.manual;
@@ -76,7 +124,6 @@ function setConnected(value) {
     $("monitor-format").textContent = "Нет сигнала"; previousStats = undefined;
     for (const id of ["signal-size", "signal-fps", "signal-delay", "signal-loss"]) $(id).textContent = "—";
     if (recorder?.state === "recording") recorder.stop();
-    if (virtualActive) stopVirtual().catch(error => message(error.message));
   }
 }
 function closePeer() { peer?.close(); peer = null; candidates = []; feed.srcObject = null; setConnected(false); }
@@ -200,19 +247,11 @@ $("help").onclick = help; document.querySelector("[data-pair]").onclick = help;
 $("connection").onclick = () => {
   if (connected) { link.send({ type: "stop" }); closePeer(); } else help();
 };
-$("virtual-camera").onclick = async () => {
-  if (virtualActive) { await stopVirtual(); return; }
-  $("virtual-camera").disabled = true;
-  lockFormat(true);
-  try {
-    await window.kadr.cameraStart({ width: output.canvas.width, height: output.canvas.height, fps: output.fps });
-    virtualActive = true;
-    $("virtual-camera").textContent = "Выключить камеру Windows";
-    $("virtual-status").textContent = "В Meet или OBS выбери Motor Camera.";
-  } catch (error) {
-    $("virtual-status").textContent = error.message;
-    lockFormat(recorder?.state === "recording" || recordStarting);
-  } finally { $("virtual-camera").disabled = !connected || !nativeReady; }
+$("virtual-camera").onclick = () => {
+  virtualWanted = virtualError ? true : !virtualWanted;
+  virtualError = "";
+  saveSettings();
+  void reconcileVirtual();
 };
 $("record").onclick = async () => {
   if (recordStarting) return;
@@ -257,7 +296,7 @@ $("record").onclick = async () => {
         outputStream?.getTracks().forEach(track => track.stop());
         $("record").disabled = !connected;
         $("record").textContent = "Начать запись";
-        lockFormat(virtualActive);
+        lockFormat(false);
       }
     };
     recorder.onerror = event => { $("record-status").textContent = event.error?.message || "Ошибка записи"; };
@@ -269,7 +308,7 @@ $("record").onclick = async () => {
     $("record-status").textContent = error.message;
   } finally {
     recordStarting = false;
-    lockFormat(virtualActive || recorder?.state === "recording");
+    lockFormat(recorder?.state === "recording");
   }
 };
 configureOutput();
@@ -319,8 +358,7 @@ $("update").hidden = !window.kadr;
 if (window.kadr) {
   window.kadr.info().then(info => {
     nativeReady = info.nativeAvailable;
-    $("virtual-camera").disabled = !connected || !nativeReady;
-    if (!nativeReady) $("virtual-status").textContent = "Модуль камеры доступен в полной сборке Windows.";
+    void reconcileVirtual();
     document.querySelector(".brand small").textContent = "v" + info.version;
   });
   let updateState = { state: "idle" };

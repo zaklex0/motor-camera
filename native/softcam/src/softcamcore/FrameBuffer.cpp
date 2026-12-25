@@ -192,30 +192,30 @@ void FrameBuffer::write(const void* image_bits)
     frame->m_frame_counter += 1;
 }
 
-void FrameBuffer::transferToDIB(void* image_bits, uint64_t* out_frame_counter)
+bool FrameBuffer::readDIB(void* image_bits, int width, int height)
 {
-    if (!m_shmem)
-    {
-        *out_frame_counter = 0;
-        return;
-    }
+    if (!m_shmem || !m_watchdog.alive()) return false;
     std::lock_guard<NamedMutex> lock(m_mutex);
+    const auto frame = header();
+    if (!frame->m_is_active || frame->m_frame_counter == 0) return false;
 
-    auto frame = header();
+    const int sourceWidth = frame->m_width;
+    const int sourceHeight = frame->m_height;
+    const int stride = (width * 3 + 3) & ~3;
+    const auto source = frame->imageData();
+    auto dest = static_cast<std::uint8_t*>(image_bits);
+    for (int y = 0; y < height; ++y)
     {
-        int w = frame->m_width;
-        int h = frame->m_height;
-        int gap = ((w * 3 + 3) & ~3) - w * 3;
-        const std::uint8_t* image = frame->imageData();
-        std::uint8_t* dest = (std::uint8_t*)image_bits;
-        for (int y = 0; y < h; y++)
-        {
-            const std::uint8_t* src = image + 3 * w * (h - 1 - y);
-            std::memcpy(dest, src, 3 * (uint32_t)w);
-            dest += 3 * w + gap;
-        }
-        *out_frame_counter = frame->m_frame_counter;
+        const int row = sourceHeight - 1 - y * sourceHeight / height;
+        const auto src = source + 3 * sourceWidth * row;
+        if (width == sourceWidth)
+            std::memcpy(dest, src, width * 3);
+        else
+            for (int x = 0; x < width; ++x)
+                std::memcpy(dest + x * 3, src + (x * sourceWidth / width) * 3, 3);
+        dest += stride;
     }
+    return true;
 }
 
 bool FrameBuffer::waitForNewFrame(uint64_t frame_counter, float time_out)

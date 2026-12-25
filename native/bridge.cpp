@@ -18,7 +18,12 @@ int wmain(int argc, wchar_t** argv) {
     auto send = reinterpret_cast<void (__cdecl*)(void*, const void*)>(GetProcAddress(library, "scSendFrame"));
     auto destroy = reinterpret_cast<void (__cdecl*)(void*)>(GetProcAddress(library, "scDeleteCamera"));
     if (!create || !send || !destroy) { FreeLibrary(library); return 5; }
-    void* camera = create(width, height, static_cast<float>(fps));
+    void* camera = nullptr;
+    // A receiver may still be releasing the previous sender's shared mapping.
+    for (int attempt = 0; attempt < 30 && !camera; ++attempt) {
+        if (attempt) Sleep(50);
+        camera = create(width, height, static_cast<float>(fps));
+    }
     if (!camera) { std::fprintf(stderr, "Camera is already active or cannot allocate buffers\n"); FreeLibrary(library); return 6; }
     _setmode(_fileno(stdin), _O_BINARY);
     std::setvbuf(stdout, nullptr, _IONBF, 0);

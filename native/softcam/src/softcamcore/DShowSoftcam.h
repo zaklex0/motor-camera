@@ -1,6 +1,6 @@
 #pragma once
 
-#include <memory>
+#include <chrono>
 #include <baseclasses/streams.h>
 #include "FrameBuffer.h"
 
@@ -27,7 +27,6 @@ public:
     HRESULT STDMETHODCALLTYPE GetStreamCaps(int index, AM_MEDIA_TYPE **out_pmt, BYTE *out_scc) override;
 
     FrameBuffer*    getFrameBuffer();
-    bool            valid() const { return m_valid; }
     int             width() const { return m_width; }
     int             height() const { return m_height; }
     float           framerate() const { return m_framerate; }
@@ -36,10 +35,9 @@ public:
 private:
     CCritSec    m_critsec;
     FrameBuffer m_frame_buffer;
-    const bool  m_valid;
-    const int   m_width;
-    const int   m_height;
-    const float m_framerate;
+    int   m_width = 1920;
+    int   m_height = 1080;
+    float m_framerate = 60.0f;
 
     Softcam(LPUNKNOWN lpunk, const GUID& clsid, HRESULT *phr);
 };
@@ -67,6 +65,7 @@ class SoftcamStream : public CSourceStream, public IKsPropertySet, public IAMStr
     HRESULT FillBuffer(IMediaSample *pms) override;
     HRESULT GetMediaType(CMediaType *pMediaType) override;
     HRESULT OnThreadCreate(void) override;
+    HRESULT OnThreadDestroy(void) override;
 
     //  IKsPropertySet
     HRESULT STDMETHODCALLTYPE Set(REFGUID guidPropSet, DWORD dwPropID,
@@ -85,15 +84,13 @@ class SoftcamStream : public CSourceStream, public IKsPropertySet, public IAMStr
     HRESULT STDMETHODCALLTYPE GetStreamCaps(int index, AM_MEDIA_TYPE **out_pmt, BYTE *out_scc) override;
 
 private:
-    const bool  m_valid;
     const int   m_width;
     const int   m_height;
-    uint64_t    m_frame_counter = 0;
-    std::unique_ptr<uint8_t[]>  m_screenshot;
 
     CCritSec m_critsec;
     CRefTime m_sample_time;
-    long m_interval_time_msec = 10;
+    REFERENCE_TIME m_frameDuration = 166667;
+    std::chrono::steady_clock::time_point m_nextFrame;
 
     Softcam*        getParent();
 };

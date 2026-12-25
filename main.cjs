@@ -69,7 +69,7 @@ async function start() {
   handle("app:network", async address => {
     if (recording) throw new Error("Сначала останови запись");
     if (!getNetworks().some(item => item.address === address)) throw new Error("Сеть недоступна");
-    camera.stop();
+    await camera.stop();
     await stopRecording();
     preferences.host = address;
     fs.writeFileSync(prefPath(), JSON.stringify(preferences));
@@ -79,7 +79,7 @@ async function start() {
   });
   handle("camera:start", async format => { await camera.start(format.width, format.height, format.fps); return true; });
   handle("camera:frame", data => camera.frame(data));
-  handle("camera:stop", () => { camera.stop(); return true; });
+  handle("camera:stop", async () => { await camera.stop(); return true; });
   handle("record:start", async extension => {
     if (recording) throw new Error("Запись уже идёт");
     if (!["webm", "mp4"].includes(extension)) throw new Error("Недопустимый формат записи");
@@ -131,7 +131,7 @@ async function start() {
       dialog.showMessageBox(window, { message: "Останови запись перед закрытием приложения." });
     }
   });
-  window.on("closed", () => { camera.stop(); app.quit(); });
+  window.on("closed", async () => { await camera.stop(); app.quit(); });
   await window.loadURL(server.url);
   updates.start();
 }

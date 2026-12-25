@@ -165,12 +165,16 @@ CUnknown * Softcam::CreateInstance(
 
 Softcam::Softcam(LPUNKNOWN lpunk, const GUID& clsid, HRESULT *phr) :
     CSource(NAME("Motor Camera"), lpunk, clsid),
-    m_frame_buffer(FrameBuffer::open()),
-    m_valid(m_frame_buffer ? true : false),
-    m_width(m_frame_buffer.width()),
-    m_height(m_frame_buffer.height()),
-    m_framerate(m_frame_buffer.framerate())
+    m_frame_buffer(FrameBuffer::open())
 {
+    // Keep an idle filter usable when OBS opens it before Motor starts.
+    if (m_frame_buffer.active())
+    {
+        m_width = m_frame_buffer.width();
+        m_height = m_frame_buffer.height();
+        m_framerate = m_frame_buffer.framerate();
+    }
+    m_frame_buffer.release();
     // This code is okay though it may look strange as the return value is ignored.
     // Calling the SoftcamStream constructor results in calling the CBaseOutputPin
     // constructor which registers the instance to this Softcam instance by calling
@@ -201,11 +205,6 @@ Softcam::SetFormat(AM_MEDIA_TYPE *mt)
     {
         LOG("-> E_POINTER\n");
         return E_POINTER;
-    }
-    if (!m_valid)
-    {
-        LOG("-> E_FAIL\n");
-        return E_FAIL;
     }
     if (mt->majortype != MEDIATYPE_Video ||
         mt->subtype != MEDIASUBTYPE_RGB24)
@@ -241,11 +240,6 @@ Softcam::GetFormat(AM_MEDIA_TYPE **out_pmt)
         LOG("-> E_POINTER\n");
         return E_POINTER;
     }
-    if (!m_valid)
-    {
-        LOG("-> E_FAIL\n");
-        return E_FAIL;
-    }
     AM_MEDIA_TYPE* mt = makeMediaType(m_width, m_height, m_framerate);
     if (!mt)
     {
@@ -265,11 +259,6 @@ Softcam::GetNumberOfCapabilities(int *out_count, int *out_size)
         LOG("-> E_POINTER\n");
         return E_POINTER;
     }
-    if (!m_valid)
-    {
-        LOG("-> E_FAIL\n");
-        return E_FAIL;
-    }
     *out_count = 1;
     *out_size = sizeof(VIDEO_STREAM_CONFIG_CAPS);
     LOG("-> S_OK\n");
@@ -283,11 +272,6 @@ Softcam::GetStreamCaps(int index, AM_MEDIA_TYPE **out_pmt, BYTE *out_scc)
     {
         LOG("-> E_POINTER\n");
         return E_POINTER;
-    }
-    if (!m_valid)
-    {
-        LOG("-> E_FAIL\n");
-        return E_FAIL;
     }
     if (index >= 1)
     {
@@ -332,19 +316,12 @@ Softcam::GetStreamCaps(int index, AM_MEDIA_TYPE **out_pmt, BYTE *out_scc)
 
 FrameBuffer* Softcam::getFrameBuffer()
 {
-    if (!m_valid)
-    {
-        return nullptr;
-    }
 
     CAutoLock lock(&m_critsec);
     if (!m_frame_buffer)
     {
         auto fb = FrameBuffer::open();
-        if (fb &&
-            fb.active() &&
-            fb.width() == m_width &&
-            fb.height() == m_height)
+        if (fb.active())
         {
             m_frame_buffer = fb;
         }
@@ -370,7 +347,6 @@ SoftcamStream::SoftcamStream(HRESULT *phr,
                          Softcam *pParent,
                          LPCWSTR pPinName) :
     CSourceStream(NAME("Motor Camera Stream"), phr, pParent, pPinName),
-    m_valid(pParent->valid()),
     m_width(pParent->width()),
     m_height(pParent->height())
 {
@@ -409,81 +385,42 @@ HRESULT SoftcamStream::FillBuffer(IMediaSample *pms)
 {
     CheckPointer(pms,E_POINTER);
 
-    BYTE *pData;
-    pms->GetPointer(&pData);
-    long lDataLen = pms->GetSize();
-    ZeroMemory(pData, (std::size_t)lDataLen);
+    BYTE* data = nullptr;
+    HRESULT result = pms->GetPointer(&data);
+    if (FAILED(result)) return result;
+
+    // Keep the negotiated format and emit black while waiting for the sender.
+    const auto period = std::chrono::nanoseconds(m_frameDuration * 100);
+    const auto now = std::chrono::steady_clock::now();
+    if (m_nextFrame > now)
+        Timer::sleep(std::chrono::duration<float>(m_nextFrame - now).count());
+    m_nextFrame = (std::max)(m_nextFrame + period, now + period);
+
+    auto buffer = getParent()->getFrameBuffer();
+    if (!buffer || !buffer->readDIB(data, m_width, m_height))
     {
-        if (auto fb = getParent()->getFrameBuffer())
-        {
-            bool active = fb->waitForNewFrame(m_frame_counter);
-            fb->transferToDIB(pData, &m_frame_counter);
-
-            if (!active)
-            {
-                // The sender has deactivated this stream and stopped sending frames.
-                // We release this stream and will wait a new stream to be available.
-                getParent()->releaseFrameBuffer();
-
-                // Save the last image for a placeholder.
-                const std::size_t size = calcDIBSize(m_width, m_height);
-                if (!m_screenshot)
-                {
-                    m_screenshot.reset(new uint8_t[size]);
-                }
-                {
-                    // Darken the image to indicate that the source is inactive.
-                    for (std::size_t i = 0; i < size; i++)
-                    {
-                        pData[i] /= 4;
-                    }
-                }
-                std::memcpy(m_screenshot.get(), pData, size);
-            }
-        }
-        else
-        {
-            // Waiting for a new stream.
-            m_frame_counter = 0;
-            Timer::sleep(0.100f);
-
-            const std::size_t size = calcDIBSize(m_width, m_height);
-            std::memcpy(pData, m_screenshot.get(), size);
-        }
-
-        CAutoLock lock(&m_critsec);
-        CRefTime start = m_sample_time;
-        m_sample_time += (LONG)m_interval_time_msec;
-        pms->SetTime((REFERENCE_TIME*)&start,(REFERENCE_TIME*)&m_sample_time);
+        getParent()->releaseFrameBuffer();
+        ZeroMemory(data, (std::size_t)pms->GetSize());
     }
-    pms->SetSyncPoint(TRUE);
-    //LOG("-> NOERROR\n");
-    return NOERROR;
-}
 
-
-STDMETHODIMP SoftcamStream::Notify(IBaseFilter * pSender, Quality q)
-{
     CAutoLock lock(&m_critsec);
-    m_interval_time_msec = m_interval_time_msec * 1000 / (std::max)(q.Proportion, 1L);
-    m_interval_time_msec = (std::min)((std::max)(m_interval_time_msec, 1L), 1000L);
-    if (q.Late > 0) {
-        m_sample_time += q.Late;
-    }
-    //LOG("-> NOERROR\n");
+    const REFERENCE_TIME start = m_sample_time;
+    REFERENCE_TIME sampleStart = start, sampleEnd = start + m_frameDuration;
+    m_sample_time = sampleEnd;
+    pms->SetTime(&sampleStart, &sampleEnd);
+    pms->SetSyncPoint(TRUE);
     return NOERROR;
 }
 
+STDMETHODIMP SoftcamStream::Notify(IBaseFilter*, Quality)
+{
+    return E_NOTIMPL;
+}
 
 HRESULT SoftcamStream::GetMediaType(CMediaType *pmt)
 {
     CheckPointer(pmt,E_POINTER);
 
-    if (!m_valid)
-    {
-        LOG("-> E_FAIL\n");
-        return E_FAIL;
-    }
 
     VIDEOINFOHEADER *pvi = (VIDEOINFOHEADER*)pmt->AllocFormatBuffer(sizeof(VIDEOINFOHEADER));
     if (pvi == nullptr)
@@ -537,10 +474,17 @@ HRESULT SoftcamStream::OnThreadCreate()
         framerate = 60.0f;
     }
     framerate = (std::min)((std::max)(framerate, 1.0f), 1000.0f);
-    m_interval_time_msec = (long)std::round(1000.0f / framerate);
+    m_frameDuration = (REFERENCE_TIME)std::round(10000000.0 / framerate);
+    m_nextFrame = std::chrono::steady_clock::now();
 
     LOG("-> NOERROR\n");
     return NOERROR;
+}
+
+HRESULT SoftcamStream::OnThreadDestroy()
+{
+    getParent()->releaseFrameBuffer();
+    return S_OK;
 }
 
 HRESULT SoftcamStream::Set(REFGUID guidPropSet, DWORD dwPropID,

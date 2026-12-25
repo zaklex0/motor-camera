@@ -37,7 +37,7 @@ class FrameBuffer
 
     void            deactivate();
     void            write(const void* image_bits);
-    void            transferToDIB(void* image_bits, uint64_t* out_frame_counter);
+    bool            readDIB(void* image_bits, int width, int height);
     bool            waitForNewFrame(uint64_t frame_counter, float time_out = 0.5f);
 
     void            release();
