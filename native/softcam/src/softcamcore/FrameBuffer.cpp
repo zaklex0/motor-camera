@@ -201,18 +201,22 @@ bool FrameBuffer::readDIB(void* image_bits, int width, int height)
 
     const int sourceWidth = frame->m_width;
     const int sourceHeight = frame->m_height;
-    const int stride = (width * 3 + 3) & ~3;
+    const int stride = width * 4;
     const auto source = frame->imageData();
     auto dest = static_cast<std::uint8_t*>(image_bits);
     for (int y = 0; y < height; ++y)
     {
         const int row = sourceHeight - 1 - y * sourceHeight / height;
         const auto src = source + 3 * sourceWidth * row;
-        if (width == sourceWidth)
-            std::memcpy(dest, src, width * 3);
-        else
-            for (int x = 0; x < width; ++x)
-                std::memcpy(dest + x * 3, src + (x * sourceWidth / width) * 3, 3);
+        for (int x = 0; x < width; ++x)
+        {
+            const auto pixel = src + (x * sourceWidth / width) * 3;
+            auto out = dest + x * 4;
+            out[0] = pixel[0];
+            out[1] = pixel[1];
+            out[2] = pixel[2];
+            out[3] = 255;
+        }
         dest += stride;
     }
     return true;
